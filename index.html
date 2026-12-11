@@ -124,7 +124,7 @@
     <h2>Install in one step</h2>
     <p class="sub">No config files, no command line. Download, open, done — the app starts its own engine locally and asks only for the permissions it needs.</p>
     <div class="steps">
-      <div class="step"><div class="n"></div><div><h3>Download &amp; open</h3><p>Grab the Mac or Windows installer below and open it. First launch starts everything for you and offers a plain-English guided tour.</p></div></div>
+      <div class="step"><div class="n"></div><div><h3>Download &amp; open</h3><p>Grab the Mac installer below and open it (Windows build coming). First launch starts everything for you and offers a plain-English guided tour.</p></div></div>
       <div class="step"><div class="n"></div><div><h3>Approve permissions</h3><p>Your computer asks once for the access it needs (local network). The app explains why, in plain words.</p></div></div>
       <div class="step"><div class="n"></div><div><h3>Add your phone</h3><p>Tap <b>Connect</b> on your phone and click <b>Allow</b> on your computer (or type the short pair code). Auto-doctor fixes anything that's off.</p></div></div>
     </div>
@@ -138,7 +138,7 @@
     <div class="grid">
       <div class="card"><div class="ico">🖥️</div><h3>Mac (Apple Silicon)</h3><p>Notarized self-contained app — no Node or setup required. Includes built-in signed updates.</p><p style="margin-top:14px"><a class="btn primary" href="https://github.com/AXD-dev01/mastward-site/releases/download/mac-1.3.0/Mastward_1.3.0.dmg">⬇ Download .dmg (v1.3.0)</a></p></div>
       <div class="card"><div class="ico">🪟</div><h3>Windows (x64)</h3><p>Self-contained Windows 10/11 installer (<code>.exe</code> &amp; <code>.msi</code>) that starts its own local engine. Being rebuilt and signed — leave your email and we send it the moment it is ready.</p><p style="margin-top:14px"><a class="btn ghost" href="#buy">🔔 Windows build coming — notify me</a></p></div>
-      <div class="card"><div class="ico">📱</div><h3>iPhone &amp; iPad</h3><p>Free on the App Store — the remote for your computer. Or open your computer's local link in Safari → Share → <b>Add to Home Screen</b>.</p><p style="margin-top:14px"><a class="btn primary" href="https://apps.apple.com/app/id6780861813"> Get it on the App Store</a></p></div>
+      <div class="card"><div class="ico">📱</div><h3>iPhone &amp; iPad</h3><p>Free on the App Store — the remote for your computer. Or open your computer's local link in Safari → Share → <b>Add to Home Screen</b>.</p><p style="margin-top:14px"><a class="btn primary" href="https://apps.apple.com/app/id6780861813">Get it on the App Store</a></p></div>
       <div class="card"><div class="ico">🤖</div><h3>Android</h3><p>Install the signed Android app directly (Google Play listing coming).</p><p style="margin-top:14px;display:flex;gap:8px;flex-wrap:wrap"><a class="btn primary" href="https://github.com/AXD-dev01/mastward-site/releases/download/android-1.3.0/Mastward_1.3.0.apk">⬇ Download .apk (v1.3.0)</a></p></div>
     </div>
     <p class="note" style="margin-top:22px">All public downloads are listed on <a href="https://github.com/AXD-dev01/mastward-site/releases" style="color:var(--primary)">GitHub Releases</a>.</p>
@@ -201,19 +201,23 @@
 </section>
 
 <script>
-  // First-party checkout — posts buy-intent to our own /api/order. No third-party, no tracker.
+  // 2026-12-11: was a POST to /api/order — no host ever ran that service (GitHub Pages, now Cloudflare static),
+  // so every visitor got 'Could not reach the server'. Now it opens the visitor's OWN email app with the request
+  // filled in to support@ (forwarded, proven 2026-11-16). No server, no tracker, nothing sent without their Send.
   (function () {
     var go = document.getElementById('buy-go'), em = document.getElementById('buy-email'), msg = document.getElementById('buy-msg');
     if (!go) return;
     go.addEventListener('click', function () {
       var email = (em.value || '').trim();
       if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) { msg.textContent = 'Enter a valid email.'; msg.style.color = '#ef6f6f'; return; }
-      go.disabled = true; msg.textContent = 'Sending…'; msg.style.color = '';
-      fetch('/api/order', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email: email, tier: 'pro', method: (window.__MW_INTENT__ || 'payid'), platform: (window.__MW_DEVICE__ || 'unknown') }) })
-        .then(function (r) { return r.json(); })
-        .then(function (j) { msg.style.color = '#5fd08a'; msg.textContent = j.next || 'Got it — check your email.'; em.value = ''; })
-        .catch(function () { msg.style.color = '#ef6f6f'; msg.textContent = 'Could not reach the server — email support@axdintelligence.com.au instead.'; })
-        .finally(function () { go.disabled = false; });
+      var intent = (window.__MW_INTENT__ || 'payid'), dev = (window.__MW_DEVICE__ || 'unknown');
+      var notify = intent.indexOf('notify-') === 0;
+      var subject = notify ? 'Mastward: notify me when the ' + dev + ' build is ready' : 'Mastward Pro licence request';
+      var body = (notify ? 'Please email me when Mastward is ready for my ' + dev + '.' : 'I would like a Mastward Pro licence. Please send payment details (PayID or crypto).')
+        + '\n\nMy email: ' + email + '\nDevice: ' + dev + '\n';
+      window.location.href = 'mailto:support@axdintelligence.com.au?subject=' + encodeURIComponent(subject) + '&body=' + encodeURIComponent(body);
+      msg.style.color = '#5fd08a';
+      msg.textContent = 'Your email app opened with the message ready — press Send and we\'ll reply to ' + email + '. (No email app? Write to support@axdintelligence.com.au.)';
     });
   })();
 </script>
@@ -313,8 +317,8 @@
       mac:     { cta: ['⬇ Download for Mac (v1.3.0)', DMG],     msg: "<b>You're on a Mac.</b> Download Mastward v1.3.0, open it — the engine starts itself and guides you in plain English. Then drive it from your iPhone or Android." },
       windows: { cta: ['🔔 Notify me — Windows build', EXE], msg: "<b>You're on Windows.</b> The Windows installer is being rebuilt and signed. Leave your email below and we send it the moment it is ready." },
       linux:   { cta: ['🔔 Notify me — Linux build', '#buy'],   msg: "<b>You're on Linux.</b> Engine on your box, phone as the remote. The Linux desktop package is in progress — get notified below." },
-      phone:   { cta: isAndroid ? ['⬇ Download Android App (v1.3.0)', APK] : ['Get the iPhone app (App Store)', 'https://apps.apple.com/app/id6780861813'], msg: "<b>You're on a phone — the remote for your computer.</b> ① Install Mastward v1.3.0 on your <b>Mac or Windows PC</b>. ② Install the Mastward app on this phone and tap <b>Connect</b>." },
-      unknown: { cta: ['See downloads (v1.3.0)', '#download'],   msg: "Mastward v1.3.0 runs on your <b>Mac or Windows PC</b> and you drive it from your iPhone, iPad, or Android." }
+      phone:   { cta: isAndroid ? ['⬇ Download Android App (v1.3.0)', APK] : ['Get the iPhone app (App Store)', 'https://apps.apple.com/app/id6780861813'], msg: "<b>You're on a phone — the remote for your computer.</b> ① Install Mastward v1.3.0 on your <b>Mac</b> (Windows build coming). ② Install the Mastward app on this phone and tap <b>Connect</b>." },
+      unknown: { cta: ['See downloads (v1.3.0)', '#download'],   msg: "Mastward v1.3.0 runs on your <b>Mac</b> (Windows build coming) and you drive it from your iPhone, iPad, or Android." }
     };
     var b = B[dev] || B.unknown;
     var btn = document.getElementById('dl-primary'), banner = document.getElementById('smart-banner');
