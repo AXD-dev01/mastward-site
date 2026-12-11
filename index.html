@@ -20,6 +20,7 @@
   header.hero { padding:90px 0 60px; text-align:center; background:radial-gradient(1200px 500px at 50% -10%, rgba(255,157,0,.10), transparent 60%); }
   .cta { display:flex; gap:14px; flex-wrap:wrap; justify-content:center; margin:40px 0 14px; }
   .btn { font-weight:800; font-size:15px; padding:16px 28px; border-radius:16px; border:1px solid var(--line); transition:.2s; cursor:pointer; display:inline-flex; align-items:center; gap:10px; }
+  [hidden] { display:none !important; }   /* 2026-12-11: .btn's display:inline-flex beat the browser's [hidden] — the card button stayed visible on Macs */
   .btn.primary { background:var(--primary); color:#000; border-color:var(--primary); }
   .btn.primary:hover { box-shadow:0 0 36px rgba(255,157,0,.35); transform:translateY(-1px); }
   .btn.ghost:hover { background:rgba(255,255,255,.06); }
@@ -124,7 +125,7 @@
     <h2>Install in one step</h2>
     <p class="sub">No config files, no command line. Download, open, done — the app starts its own engine locally and asks only for the permissions it needs.</p>
     <div class="steps">
-      <div class="step"><div class="n"></div><div><h3>Download &amp; open</h3><p>Grab the Mac installer below and open it (Windows build coming). First launch starts everything for you and offers a plain-English guided tour.</p></div></div>
+      <div class="step"><div class="n"></div><div><h3>Download &amp; open</h3><p>Grab the Mac or Windows installer below and open it. First launch starts everything for you and offers a plain-English guided tour.</p></div></div>
       <div class="step"><div class="n"></div><div><h3>Approve permissions</h3><p>Your computer asks once for the access it needs (local network). The app explains why, in plain words.</p></div></div>
       <div class="step"><div class="n"></div><div><h3>Add your phone</h3><p>Tap <b>Connect</b> on your phone and click <b>Allow</b> on your computer (or type the short pair code). Auto-doctor fixes anything that's off.</p></div></div>
     </div>
@@ -137,7 +138,7 @@
     <p class="sub">One sovereign core across Mac, Windows, iPhone/iPad, and Android. Pick your platform.</p>
     <div class="grid">
       <div class="card"><div class="ico">🖥️</div><h3>Mac (Apple Silicon)</h3><p>Notarized self-contained app — no Node or setup required. Includes built-in signed updates.</p><p style="margin-top:14px"><a class="btn primary" href="https://github.com/AXD-dev01/mastward-site/releases/download/mac-1.3.0/Mastward_1.3.0.dmg">⬇ Download .dmg (v1.3.0)</a></p></div>
-      <div class="card"><div class="ico">🪟</div><h3>Windows (x64)</h3><p>Self-contained Windows 10/11 installer (<code>.exe</code> &amp; <code>.msi</code>) that starts its own local engine. Being rebuilt and signed — leave your email and we send it the moment it is ready.</p><p style="margin-top:14px"><a class="btn ghost" href="#buy">🔔 Windows build coming — notify me</a></p></div>
+      <div class="card"><div class="ico">🪟</div><h3>Windows (x64)</h3><p>Self-contained Windows 10/11 installer (<code>.exe</code> &amp; <code>.msi</code>) — starts its own local engine automatically. Not code-signed yet, so Windows may show <b>“Windows protected your PC”</b> — click <b>More info → Run anyway</b>.</p><p style="margin-top:14px;display:flex;gap:8px;flex-wrap:wrap"><a class="btn primary" href="https://github.com/AXD-dev01/mastward-site/releases/download/win-1.3.0/Mastward_1.3.0_x64-setup.exe">⬇ Download .exe (v1.3.0)</a><a class="btn ghost" href="https://github.com/AXD-dev01/mastward-site/releases/download/win-1.3.0/Mastward_1.3.0_x64_en-US.msi">.msi</a></p></div>
       <div class="card"><div class="ico">📱</div><h3>iPhone &amp; iPad</h3><p>Free on the App Store — the remote for your computer. Or open your computer's local link in Safari → Share → <b>Add to Home Screen</b>.</p><p style="margin-top:14px"><a class="btn primary" href="https://apps.apple.com/app/id6780861813">Get it on the App Store</a></p></div>
       <div class="card"><div class="ico">🤖</div><h3>Android</h3><p>Install the signed Android app directly (Google Play listing coming).</p><p style="margin-top:14px;display:flex;gap:8px;flex-wrap:wrap"><a class="btn primary" href="https://github.com/AXD-dev01/mastward-site/releases/download/android-1.3.0/Mastward_1.3.0.apk">⬇ Download .apk (v1.3.0)</a></p></div>
     </div>
@@ -186,7 +187,9 @@
       <div style="display:grid;gap:14px">
         <input id="buy-email" type="email" placeholder="your@email.com" style="background:#0a0a0c;border:1px solid var(--line);border-radius:12px;padding:14px;color:var(--txt);font-size:15px;outline:none" />
         <div id="buy-actions" style="display:grid;gap:10px">
-          <button id="buy-card" class="btn primary" style="justify-content:center">💳 Pay by card (AUD)</button>
+          <!-- hidden 2026-12-11: /api/checkout lives in Deploy/order-service, which no host runs, so every card attempt failed
+     (politely). Show it again (remove hidden) once a checkout endpoint is live. The email route below works. -->
+          <button id="buy-card" class="btn primary" style="justify-content:center" hidden>💳 Pay by card (AUD)</button>
           <button id="buy-go" class="btn ghost" style="justify-content:center">Request licence by email</button>
         </div>
         <p id="buy-msg" class="note" style="margin:0"></p>
@@ -212,8 +215,10 @@
       if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) { msg.textContent = 'Enter a valid email.'; msg.style.color = '#ef6f6f'; return; }
       var intent = (window.__MW_INTENT__ || 'payid'), dev = (window.__MW_DEVICE__ || 'unknown');
       var notify = intent.indexOf('notify-') === 0;
-      var subject = notify ? 'Mastward: notify me when the ' + dev + ' build is ready' : 'Mastward Pro licence request';
-      var body = (notify ? 'Please email me when Mastward is ready for my ' + dev + '.' : 'I would like a Mastward Pro licence. Please send payment details (PayID or crypto).')
+      // phones/unknown already have their apps — what they wait for is the COMPUTER build (Windows today); Linux asks for Linux
+      var build = dev === 'linux' ? 'Linux' : 'Windows';
+      var subject = notify ? 'Mastward: notify me when the ' + build + ' build is ready' : 'Mastward Pro licence request';
+      var body = (notify ? 'Please email me when Mastward for ' + build + ' is ready.' : 'I would like a Mastward Pro licence. Please send payment details (PayID or crypto).')
         + '\n\nMy email: ' + email + '\nDevice: ' + dev + '\n';
       window.location.href = 'mailto:support@axdintelligence.com.au?subject=' + encodeURIComponent(subject) + '&body=' + encodeURIComponent(body);
       msg.style.color = '#5fd08a';
@@ -307,18 +312,18 @@
     var isLinux = /Linux/.test(ua) && !isAndroid;
     var dev = isPhone ? 'phone' : isWin ? 'windows' : isMac ? 'mac' : isLinux ? 'linux' : 'unknown';
     window.__MW_DEVICE__ = dev;
-    var ready = (dev === 'mac');   // 2026-12-11: Windows build not public yet (rebuild pending)
+    var ready = (dev !== 'linux');   // 2026-12-11: Mac + Windows installers public; phones are remotes (buy, then install on the computer); only Linux waits
     window.__MW_INTENT__ = ready ? 'payid' : ('notify-' + dev);
     var DMG = 'https://github.com/AXD-dev01/mastward-site/releases/download/mac-1.3.0/Mastward_1.3.0.dmg';
-    var EXE = '#buy';
+    var EXE = 'https://github.com/AXD-dev01/mastward-site/releases/download/win-1.3.0/Mastward_1.3.0_x64-setup.exe';
     var APK = 'https://github.com/AXD-dev01/mastward-site/releases/download/android-1.3.0/Mastward_1.3.0.apk';
 
     var B = {
       mac:     { cta: ['⬇ Download for Mac (v1.3.0)', DMG],     msg: "<b>You're on a Mac.</b> Download Mastward v1.3.0, open it — the engine starts itself and guides you in plain English. Then drive it from your iPhone or Android." },
-      windows: { cta: ['🔔 Notify me — Windows build', EXE], msg: "<b>You're on Windows.</b> The Windows installer is being rebuilt and signed. Leave your email below and we send it the moment it is ready." },
+      windows: { cta: ['⬇ Download for Windows (v1.3.0)', EXE], msg: "<b>You're on Windows.</b> Download Mastward v1.3.0 (<code>.exe</code>) and open it — the engine starts itself. Not code-signed yet, so Windows may show <b>“Windows protected your PC”</b> — click <b>More info → Run anyway</b>." },
       linux:   { cta: ['🔔 Notify me — Linux build', '#buy'],   msg: "<b>You're on Linux.</b> Engine on your box, phone as the remote. The Linux desktop package is in progress — get notified below." },
-      phone:   { cta: isAndroid ? ['⬇ Download Android App (v1.3.0)', APK] : ['Get the iPhone app (App Store)', 'https://apps.apple.com/app/id6780861813'], msg: "<b>You're on a phone — the remote for your computer.</b> ① Install Mastward v1.3.0 on your <b>Mac</b> (Windows build coming). ② Install the Mastward app on this phone and tap <b>Connect</b>." },
-      unknown: { cta: ['See downloads (v1.3.0)', '#download'],   msg: "Mastward v1.3.0 runs on your <b>Mac</b> (Windows build coming) and you drive it from your iPhone, iPad, or Android." }
+      phone:   { cta: isAndroid ? ['⬇ Download Android App (v1.3.0)', APK] : ['Get the iPhone app (App Store)', 'https://apps.apple.com/app/id6780861813'], msg: "<b>You're on a phone — the remote for your computer.</b> ① Install Mastward v1.3.0 on your <b>Mac or Windows PC</b>. ② Install the Mastward app on this phone and tap <b>Connect</b>." },
+      unknown: { cta: ['See downloads (v1.3.0)', '#download'],   msg: "Mastward v1.3.0 runs on your <b>Mac or Windows PC</b> and you drive it from your iPhone, iPad, or Android." }
     };
     var b = B[dev] || B.unknown;
     var btn = document.getElementById('dl-primary'), banner = document.getElementById('smart-banner');
@@ -338,6 +343,15 @@
       if (g) g.className = 'btn primary';
       // the contact route stays — only its lead line, which assumes a card button, is corrected
       if (mh) mh.textContent = 'Prefer to email us?';
+    }
+    // 2026-12-11: while the card button is hidden (no checkout server yet) the email route is THE action for everyone
+    var cb = document.getElementById('buy-card');
+    if (cb && cb.hidden) {
+      var g2 = document.getElementById('buy-go'), mh2 = document.getElementById('buy-manual-h'), s2 = document.getElementById('buy-sub');
+      cb.style.display = 'none';   // belt and braces with the [hidden] rule
+      if (s2 && ready) s2.textContent = 'One payment, yours forever — no subscription. Enter your email and we reply with payment details (PayID or crypto); your licence key is emailed to that address.';
+      if (g2) g2.className = 'btn primary';
+      if (mh2) mh2.textContent = 'Prefer to email us?';
     }
   })();
 </script>
