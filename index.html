@@ -215,8 +215,8 @@
       if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) { msg.textContent = 'Enter a valid email.'; msg.style.color = '#ef6f6f'; return; }
       var intent = (window.__MW_INTENT__ || 'payid'), dev = (window.__MW_DEVICE__ || 'unknown');
       var notify = intent.indexOf('notify-') === 0;
-      // phones/unknown already have their apps — what they wait for is the COMPUTER build (Windows today); Linux asks for Linux
-      var build = dev === 'linux' ? 'Linux' : 'Windows';
+      // since 2026-12-11 (Mac + Windows public) only Linux reaches the notify path; any other device asks for 'your computer'
+      var build = dev === 'linux' ? 'Linux' : 'computer';
       var subject = notify ? 'Mastward: notify me when the ' + build + ' build is ready' : 'Mastward Pro licence request';
       var body = (notify ? 'Please email me when Mastward for ' + build + ' is ready.' : 'I would like a Mastward Pro licence. Please send payment details (PayID or crypto).')
         + '\n\nMy email: ' + email + '\nDevice: ' + dev + '\n';
